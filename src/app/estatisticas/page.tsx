@@ -18,26 +18,13 @@ import { supabase } from "@/lib/supabaseClient";
 import { todasAsLinhas } from "@/lib/todasAsLinhas";
 import { DesempenhoMeta } from "@/components/painel/DesempenhoMeta";
 import { SeletorSegmentado } from "@/components/app/Pagina";
-import {
-    ResponsiveContainer,
-    AreaChart,
-    Area,
-    XAxis,
-    YAxis,
-    Tooltip,
-    CartesianGrid,
-} from "recharts";
+import { GraficoEstudoDiario, type DiaEstudo } from "@/components/estatisticas/GraficoEstudoDiario";
 
 /* ========================================================================== */
 /* Tipos                                                                      */
 /* ========================================================================== */
 
-type Daily = {
-    dia: string;
-    minutos: number;
-    questoes: number;
-    revisoes: number;
-};
+type Daily = DiaEstudo & { revisoes: number };
 
 /** Uma linha da tabela "Desempenho por disciplina" (ou de um assunto dentro dela). */
 type LinhaDesempenho = {
@@ -226,6 +213,7 @@ function buildSeries(
     endInclusive: Date,
     byDayMin: Record<string, number>,
     byDayQ: Record<string, number>,
+    byDayC: Record<string, number>,
     byDayReview: Record<string, number>
 ): Daily[] {
     const out: Daily[] = [];
@@ -244,9 +232,23 @@ function buildSeries(
             }),
             minutos: byDayMin[key] ?? 0,
             questoes: byDayQ[key] ?? 0,
+            acertos: byDayC[key] ?? 0,
+            erros: (byDayQ[key] ?? 0) - (byDayC[key] ?? 0),
+            acerto7: null,
             revisoes: byDayReview[key] ?? 0,
         });
         cursor = addLocalDays(cursor, 1);
+    }
+
+    // Acerto dos últimos 7 dias (janela que termina em cada dia), para mostrar a tendência.
+    for (let i = 0; i < out.length; i++) {
+        let q = 0;
+        let c = 0;
+        for (let j = Math.max(0, i - 6); j <= i; j++) {
+            q += out[j].questoes;
+            c += out[j].acertos;
+        }
+        out[i].acerto7 = q > 0 ? (100 * c) / q : null;
     }
 
     return out;
@@ -843,6 +845,7 @@ export default function EstatisticasPage() {
                 > = {};
 
                 const byDayQ: Record<string, number> = {};
+                const byDayC: Record<string, number> = {};
                 let corretasTotal = 0;
 
                 for (const attempt of attemptsFiltered) {
@@ -892,6 +895,7 @@ export default function EstatisticasPage() {
                     if (!Number.isNaN(attemptDate.getTime())) {
                         const key = localDateKey(attemptDate);
                         byDayQ[key] = (byDayQ[key] ?? 0) + 1;
+                        if (acertou) byDayC[key] = (byDayC[key] ?? 0) + 1;
                     }
                 }
 
@@ -1271,6 +1275,7 @@ export default function EstatisticasPage() {
                         seriesEnd,
                         byDayMin,
                         byDayQ,
+                        byDayC,
                         byDayReview
                     )
                 );
@@ -1550,10 +1555,10 @@ export default function EstatisticasPage() {
             </div>
 
             <div className="flex flex-wrap gap-3 rounded-xl border border-border bg-card p-4">
-                <div className="flex flex-col gap-1">
+                <div className="flex w-full min-w-0 flex-col gap-1 sm:w-72">
                     <span className="text-xs text-muted-foreground">Disciplina</span>
                     <select
-                        className="rounded-lg border border-border bg-muted px-3 py-2 text-sm"
+                        className="w-full max-w-full truncate rounded-lg border border-border bg-muted px-3 py-2 text-sm"
                         value={materiaId}
                         onChange={(e) => {
                             setMateriaId(e.target.value);
@@ -1569,10 +1574,10 @@ export default function EstatisticasPage() {
                     </select>
                 </div>
 
-                <div className="flex flex-col gap-1">
+                <div className="flex w-full min-w-0 flex-col gap-1 sm:w-96">
                     <span className="text-xs text-muted-foreground">Assunto</span>
                     <select
-                        className="rounded-lg border border-border bg-muted px-3 py-2 text-sm"
+                        className="w-full max-w-full truncate rounded-lg border border-border bg-muted px-3 py-2 text-sm"
                         value={assuntoId}
                         onChange={(e) => setAssuntoId(e.target.value)}
                         disabled={!assuntosFiltrados.length}
@@ -1629,93 +1634,16 @@ export default function EstatisticasPage() {
 
             {periodMode === "all" && reviewTotals.total > 0 && (
                 <div className="rounded-xl border border-border bg-muted/40 px-4 py-3 text-xs text-muted-foreground">
-                    Em “Tudo”, revisões muito antigas entram no total, mas não aparecem no
-                    gráfico diário porque não temos a data exata de cada uma.
+                    Em “Tudo”, revisões muito antigas entram no total, mas não aparecem
+                    dia a dia porque não temos a data exata de cada uma.
                 </div>
             )}
 
-            <div className="rounded-xl border border-border bg-card p-4">
-                <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-                    <h2 className="font-semibold">
-                        Evolução diária {materiaId || assuntoId ? "(filtrado)" : "(geral)"}
-                    </h2>
-                    <span className="text-xs text-muted-foreground">
-                        Minutos × Questões × Revisões • {periodoAtual}
-                    </span>
-                </div>
-
-                <div className="h-72">
-                    <ResponsiveContainer width="100%" height="100%">
-                        <AreaChart data={serie} margin={{ left: 6, right: 6 }}>
-                            <defs>
-                                <linearGradient id="gMin" x1="0" y1="0" x2="0" y2="1">
-                                    <stop
-                                        offset="5%"
-                                        stopColor="var(--primary)"
-                                        stopOpacity={0.45}
-                                    />
-                                    <stop
-                                        offset="95%"
-                                        stopColor="var(--primary)"
-                                        stopOpacity={0}
-                                    />
-                                </linearGradient>
-                                <linearGradient id="gQst" x1="0" y1="0" x2="0" y2="1">
-                                    <stop offset="5%" stopColor="#22d3ee" stopOpacity={0.4} />
-                                    <stop offset="95%" stopColor="#22d3ee" stopOpacity={0} />
-                                </linearGradient>
-                                <linearGradient id="gRev" x1="0" y1="0" x2="0" y2="1">
-                                    <stop offset="5%" stopColor="#818cf8" stopOpacity={0.35} />
-                                    <stop offset="95%" stopColor="#818cf8" stopOpacity={0} />
-                                </linearGradient>
-                            </defs>
-
-                            <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
-                            <XAxis
-                                dataKey="dia"
-                                stroke="var(--muted-foreground)"
-                                minTickGap={24}
-                            />
-                            <YAxis
-                                stroke="var(--muted-foreground)"
-                                allowDecimals={false}
-                            />
-                            <Tooltip
-                                contentStyle={{
-                                    background: "var(--popover)",
-                                    border: "1px solid var(--border)",
-                                    color: "var(--foreground)",
-                                    borderRadius: 8,
-                                }}
-                            />
-                            <Area
-                                type="monotone"
-                                dataKey="minutos"
-                                name="Minutos"
-                                stroke="var(--primary)"
-                                fill="url(#gMin)"
-                                strokeWidth={2}
-                            />
-                            <Area
-                                type="monotone"
-                                dataKey="questoes"
-                                name="Questões"
-                                stroke="#22d3ee"
-                                fill="url(#gQst)"
-                                strokeWidth={2}
-                            />
-                            <Area
-                                type="monotone"
-                                dataKey="revisoes"
-                                name="Revisões"
-                                stroke="#818cf8"
-                                fill="url(#gRev)"
-                                strokeWidth={2}
-                            />
-                        </AreaChart>
-                    </ResponsiveContainer>
-                </div>
-            </div>
+            <GraficoEstudoDiario
+                serie={serie}
+                periodo={periodoAtual}
+                filtrado={Boolean(materiaId || assuntoId)}
+            />
 
             <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
                 <Panel title="Distribuição das revisões">
