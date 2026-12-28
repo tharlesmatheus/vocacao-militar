@@ -19,6 +19,7 @@ import { todasAsLinhas } from "@/lib/todasAsLinhas";
 import { DesempenhoMeta } from "@/components/painel/DesempenhoMeta";
 import { SeletorSegmentado } from "@/components/app/Pagina";
 import { GraficoEstudoDiario, type DiaEstudo } from "@/components/estatisticas/GraficoEstudoDiario";
+import { BotaoRelatorioClaude } from "@/components/estatisticas/BotaoRelatorioClaude";
 
 /* ========================================================================== */
 /* Tipos                                                                      */
@@ -1486,6 +1487,26 @@ export default function EstatisticasPage() {
                         </p>
                     </div>
 
+                    <div className="flex flex-wrap items-center gap-2">
+                    <BotaoRelatorioClaude
+                        desativado={loading}
+                        dados={{
+                            periodo: periodoAtual,
+                            filtro:
+                                [
+                                    materiaId ? matName[materiaId] || materias.find((m) => m.id === materiaId)?.nome : null,
+                                    assuntoId ? assName[assuntoId] : null,
+                                ]
+                                    .filter(Boolean)
+                                    .join(" › ") || null,
+                            serie,
+                            disciplinas: tabela,
+                            tempoTotalSeg,
+                            questoes: questoesTotal,
+                            acertos: questoesCertas,
+                            revisoes: reviewTotals,
+                        }}
+                    />
                     <SeletorSegmentado
                         rotulo="Período"
                         opcoes={[
@@ -1497,6 +1518,7 @@ export default function EstatisticasPage() {
                         valor={periodMode as string}
                         aoMudar={(id) => selecionarPreset(id as "7" | "30" | "90" | "all")}
                     />
+                    </div>
                 </div>
 
                 <DesempenhoMeta />
