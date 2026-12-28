@@ -92,11 +92,14 @@ function promptFlashcard(q: Questao, comentario: string | null) {
     return `Você é professor de cursinho para concursos policiais. A partir da questão abaixo, crie UM flashcard que fixe o conhecimento cobrado.
 
 REGRAS
-1. Frente: uma pergunta curta e direta (até 200 caracteres), que possa ser respondida sem ver a questão. Não copie o enunciado; pergunte o conceito.
-2. Verso: a resposta em 1 a 3 frases (até 400 caracteres), com o porquê. Se houver pegadinha da banca, mencione.
-3. O gabarito oficial está correto: não o contradiga.
-4. Não invente número de artigo, lei, súmula ou data; só cite se tiver certeza absoluta.
-5. Sem markdown. Português do Brasil.
+1. UMA ideia só por cartão: a regra ou o detalhe que decide a questão.
+2. Frente: uma pergunta direta, de até 120 caracteres, que possa ser respondida sem ver a questão. Não copie o enunciado; pergunte o conceito.
+3. Verso: a resposta em até 200 caracteres (no máximo 2 frases curtas). Se houver pegadinha da banca, acrescente-a entre parênteses, em poucas palavras.
+4. Nada de introdução, explicação longa ou repetição da pergunta no verso.
+Exemplo de tamanho: frente "Qual atalho fecha só o documento no Word?"; verso "Ctrl+W ou Ctrl+F4. (Alt+F4 fecha o programa inteiro.)"
+5. O gabarito oficial está correto: não o contradiga.
+6. Não invente número de artigo, lei, súmula ou data; só cite se tiver certeza absoluta.
+7. Sem markdown. Português do Brasil.
 
 Responda SOMENTE com JSON: {"frente": "...", "verso": "..."}
 
@@ -108,11 +111,10 @@ function promptResumo(q: Questao, comentario: string | null) {
     return `Você é professor de cursinho para concursos policiais. A partir da questão abaixo, escreva um RESUMO do assunto cobrado, para o aluno revisar depois.
 
 REGRAS
-1. Título curto (até 80 caracteres) com o tema, não com o número da questão.
-2. Conteúdo entre 150 e 300 palavras, em texto simples, com estas partes, cada uma começando numa linha própria:
-   "O que a banca cobra:" (1 a 2 frases)
-   "Pontos-chave:" (3 a 5 linhas começando com "- ")
-   "Pegadinha:" (o erro que a questão tenta provocar)
+1. Título curto (até 60 caracteres) com o tema, não com o número da questão.
+2. Conteúdo curto e objetivo: de 3 a 6 tópicos, cada um numa linha começando com "- ", com no máximo 20 palavras cada.
+   Só a regra e os detalhes que a banca cobra. Sem parágrafos, sem introdução, sem conclusão.
+   O último tópico começa com "- Pegadinha:" e diz o erro que a questão tenta provocar.
 3. O gabarito oficial está correto: não o contradiga.
 4. Não invente número de artigo, lei, súmula ou data; só cite se tiver certeza absoluta.
 5. Sem markdown além dos "- " das listas. Português do Brasil.
@@ -201,12 +203,12 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
             let rascunho: Record<string, string>;
             if (tipo === "FLASHCARD") {
                 const j = await gerarJSON<{ frente?: string; verso?: string }>(promptFlashcard(q, comentario));
-                rascunho = { frente: textoLimpo(j.frente, 300), verso: textoLimpo(j.verso, 800) };
+                rascunho = { frente: textoLimpo(j.frente, 160), verso: textoLimpo(j.verso, 260) };
                 if (rascunho.frente.length < 5 || rascunho.verso.length < 5) throw new Error("Flashcard vazio.");
             } else {
                 const j = await gerarJSON<{ titulo?: string; conteudo?: string }>(promptResumo(q, comentario));
-                rascunho = { titulo: textoLimpo(j.titulo, 120), conteudo: textoLimpo(j.conteudo, 4000) };
-                if (rascunho.titulo.length < 3 || rascunho.conteudo.length < 80) throw new Error("Resumo vazio.");
+                rascunho = { titulo: textoLimpo(j.titulo, 80), conteudo: textoLimpo(j.conteudo, 1200) };
+                if (rascunho.titulo.length < 3 || rascunho.conteudo.length < 40) throw new Error("Resumo vazio.");
             }
             await supabaseAdmin.from("ia_geracoes").insert({ user_id: usuario.id, tipo, questao_id: id });
             return resposta({ rascunho, restantes: Math.max(0, LIMITE_DIA - usados - 1) });
