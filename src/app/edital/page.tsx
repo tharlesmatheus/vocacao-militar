@@ -425,6 +425,8 @@ function LinhaAssunto({ a, edital }: { a: AssuntoEdital; edital: Edital }) {
     const meta = metaDoAssunto(a);
     // Fez todas do cargo: o link abre o assunto no acervo inteiro (outras provas da mesma matéria).
     const doCargo = a.feitas_cargo < a.n_cargo;
+    // n_acervo conta o assunto no acervo inteiro (inclui as do cargo).
+    const outros = Math.max(0, (a.n_acervo || 0) - a.n_cargo);
     const detalhes = [
         a.feitas ? `${a.feitas} ${a.feitas === 1 ? "questão" : "questões"} · ${pct(acerto)} de acerto` : "nenhuma questão feita",
         a.flashcards ? `${a.flashcards} flashcard${a.flashcards === 1 ? "" : "s"}` : "",
@@ -451,6 +453,7 @@ function LinhaAssunto({ a, edital }: { a: AssuntoEdital; edital: Edital }) {
                 </div>
                 <div className="mt-0.5 text-xs text-muted-foreground">
                     {a.n_cargo} {a.n_cargo === 1 ? "questão" : "questões"} no cargo ({Math.min(a.feitas_cargo, a.n_cargo)} feitas)
+                    {outros > 0 && ` · ${outros.toLocaleString("pt-BR")} em outros concursos`}
                 </div>
             </div>
             <div className="flex shrink-0 flex-wrap gap-2">
@@ -466,13 +469,13 @@ function LinhaAssunto({ a, edital }: { a: AssuntoEdital; edital: Edital }) {
                 >
                     Resolver questões
                 </Link>
-                {doCargo && (
+                {doCargo && outros > 0 && (
                     <Link
                         href={linkQuestoesOutrosConcursos(a)}
                         className="rounded-lg border border-border bg-card px-3 py-1.5 text-xs font-semibold text-muted-foreground hover:bg-muted hover:text-foreground"
                         title="Este assunto em todos os concursos do acervo (outras instituições, cargos e bancas)"
                     >
-                        Outros concursos
+                        Outros concursos ({outros.toLocaleString("pt-BR")})
                     </Link>
                 )}
             </div>
