@@ -21,7 +21,7 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export const maxDuration = 30;
 
-const LIMITE_DIA = Number(process.env.IA_MATERIAL_LIMITE_DIA || 30);
+const LIMITE_DIA = Number(process.env.IA_MATERIAL_LIMITE_DIA || 100);
 type Tipo = "FLASHCARD" | "RESUMO";
 
 type Questao = {
