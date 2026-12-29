@@ -2,8 +2,8 @@
 import { useEstudoAutomatico } from "@/lib/tempoAtivo";
 import { Carregando } from "@/components/app/Carregando";
 
-import { useEffect, useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
+import { Suspense, useEffect, useMemo, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 
 import { supabase } from "@/lib/supabaseClient";
@@ -19,7 +19,16 @@ type Filters = Parameters<
     NonNullable<React.ComponentProps<typeof QuestionFilters>["onFiltrar"]>
 >[0];
 
+// useSearchParams exige um limite de Suspense na página.
 export default function QuestoesPage() {
+    return (
+        <Suspense fallback={<Carregando />}>
+            <QuestoesConteudo />
+        </Suspense>
+    );
+}
+
+function QuestoesConteudo() {
     useEstudoAutomatico("questoes");
     const router = useRouter();
     const [loading, setLoading] = useState(true);
@@ -37,19 +46,24 @@ export default function QuestoesPage() {
     );
 
     /*
-     * Link vindo de fora (ex.: "Resolver questões" do Edital) abre com
-     * ?instituicao=&cargo=&disciplina=&assunto= e passa na frente da meta.
+     * Link vindo de fora (ex.: "Resolver questões" do Edital, "Estudar" do ciclo) abre com
+     * ?instituicao=&cargo=&disciplina=&assunto=&banca=&excluir=1 e passa na frente da meta.
+     * Lido com useSearchParams: na navegação do App Router, window.location ainda tem a
+     * URL da página anterior quando esta página renderiza.
      */
-    const [filtrosLink] = useState<Filters | null>(() => {
-        if (typeof window === "undefined") return null;
-        const p = new URLSearchParams(window.location.search);
-        const f: Record<string, string> = {};
+    const searchParams = useSearchParams();
+    const chaveLink = searchParams.toString();
+    const filtrosLink = useMemo<Filters | null>(() => {
+        const p = new URLSearchParams(chaveLink);
+        const f: Record<string, string | boolean> = {};
         for (const k of ["instituicao", "cargo", "disciplina", "assunto", "banca"]) {
             const v = p.get(k)?.trim();
             if (v) f[k] = v.slice(0, 200);
         }
-        return Object.keys(f).length ? (f as Filters) : null;
-    });
+        if (!Object.keys(f).length) return null;
+        if (p.get("excluir") === "1") f.excluirRespondidas = true;
+        return f as Filters;
+    }, [chaveLink]);
 
     useEffect(() => {
         if (carregandoPerfil) return;

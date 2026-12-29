@@ -98,5 +98,6 @@ export function linkEstudar(c: Ciclo, materia: string): string {
     if (c.instituicao) p.set("instituicao", c.instituicao);
     if (c.cargo) p.set("cargo", c.cargo);
     p.set("disciplina", materia);
+    p.set("excluir", "1");
     return `/questoes?${p.toString()}`;
 }

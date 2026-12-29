@@ -15,6 +15,7 @@ import {
     SITUACOES,
     formatarTempo,
     linkQuestoes,
+    linkQuestoesOutrosConcursos,
     metaDoAssunto,
     porDisciplina,
     resumir,
@@ -461,9 +462,19 @@ function LinhaAssunto({ a, edital }: { a: AssuntoEdital; edital: Edital }) {
                 <Link
                     href={linkQuestoes(a, doCargo ? edital : undefined)}
                     className="rounded-lg border border-border bg-card px-3 py-1.5 text-xs font-semibold text-foreground hover:bg-muted"
+                    title={doCargo ? `Questões deste assunto em ${edital.instituicao} · ${edital.cargo}` : "Você já fez as do cargo: abre o assunto em todos os concursos"}
                 >
                     Resolver questões
                 </Link>
+                {doCargo && (
+                    <Link
+                        href={linkQuestoesOutrosConcursos(a)}
+                        className="rounded-lg border border-border bg-card px-3 py-1.5 text-xs font-semibold text-muted-foreground hover:bg-muted hover:text-foreground"
+                        title="Este assunto em todos os concursos do acervo (outras instituições, cargos e bancas)"
+                    >
+                        Outros concursos
+                    </Link>
+                )}
             </div>
         </li>
     );

@@ -155,5 +155,11 @@ export function linkQuestoes(a: Pick<AssuntoEdital, "disciplina" | "assunto">, e
     }
     p.set("disciplina", a.disciplina);
     if (a.assunto !== "Geral") p.set("assunto", a.assunto);
+    p.set("excluir", "1");
     return `/questoes?${p.toString()}`;
+}
+
+/** Mesmo assunto em todos os concursos do acervo (outras instituições e cargos), sem as já respondidas. */
+export function linkQuestoesOutrosConcursos(a: Pick<AssuntoEdital, "disciplina" | "assunto">) {
+    return linkQuestoes(a);
 }
