@@ -174,6 +174,14 @@ async function registrarQuestionAttempt(
     }
 }
 
+/* ===================== MOTIVO DO ERRO ===================== */
+/** Por que errou: alimenta o quadro "De onde vêm seus pontos perdidos" (Estatísticas). */
+const MOTIVOS_ERRO = [
+    { id: "nao_sabia", rotulo: "Não sabia", dica: "O conteúdo era novo para você" },
+    { id: "confundi", rotulo: "Confundi", dica: "Sabia, mas misturou com outra coisa" },
+    { id: "desatencao", rotulo: "Desatenção", dica: "Sabia, mas leu rápido ou marcou errado" },
+] as const;
+
 /* ===================== NOVO: CADERNOS (fallback interno) ===================== */
 /**
  * Requer tabela: caderno_itens(user_id, questao_id, tipo) com UNIQUE(user_id,questao_id,tipo)
@@ -282,6 +290,7 @@ export function QuestionCard(props: QuestionCardProps) {
     });
     const [cadernoMsg, setCadernoMsg] = useState<string | null>(null);
     const [menuCaderno, setMenuCaderno] = useState(false);
+    const [motivo, setMotivo] = useState<string | null>(null);
     const [painel, setPainel] = useState<TipoMaterial | null>(null);
     const [materialExistente, setMaterialExistente] = useState<{ FLASHCARD: boolean; RESUMO: boolean }>({ FLASHCARD: false, RESUMO: false });
 
@@ -332,6 +341,18 @@ export function QuestionCard(props: QuestionCardProps) {
             cancelado = true;
         };
     }, [id]);
+
+    /** Grava o motivo na tentativa mais recente desta questão (RPC marcar_motivo). */
+    async function salvarMotivo(novo: string | null) {
+        const anterior = motivo;
+        setMotivo(novo);
+        const { error } = await supabase.rpc("marcar_motivo", { p_questao: id, p_motivo: novo });
+        if (error) {
+            setMotivo(anterior);
+            setCadernoMsg("Não foi possível salvar o motivo do erro.");
+            setTimeout(() => setCadernoMsg(null), 2500);
+        }
+    }
 
     async function toggleLocal(tipo: CadernoTipo) {
         // se pai controla, só chama callback
@@ -472,7 +493,14 @@ export function QuestionCard(props: QuestionCardProps) {
                         !effectiveStatus.ACERTOS && (
                             <div className="text-foreground">
                                 Acertou no chute?{" "}
-                                <button type="button" className="font-semibold text-primary underline" onClick={() => toggleLocal("ACERTOS")}>
+                                <button
+                                    type="button"
+                                    className="font-semibold text-primary underline"
+                                    onClick={() => {
+                                        void toggleLocal("ACERTOS");
+                                        void salvarMotivo("chute");
+                                    }}
+                                >
                                     Guardar para treinar depois
                                 </button>
                             </div>
@@ -487,6 +515,28 @@ export function QuestionCard(props: QuestionCardProps) {
                                     Criar um flashcard para não errar de novo
                                 </button>
                             )}
+                        </div>
+                    )}
+                    {!acertou && (
+                        <div className="flex flex-wrap items-center gap-2 text-foreground">
+                            <span className="text-xs font-semibold text-muted-foreground">Por que errou?</span>
+                            {MOTIVOS_ERRO.map((m) => {
+                                const ativo = motivo === m.id;
+                                return (
+                                    <button
+                                        key={m.id}
+                                        type="button"
+                                        title={m.dica}
+                                        aria-pressed={ativo}
+                                        onClick={() => void salvarMotivo(ativo ? null : m.id)}
+                                        className={`rounded-full border px-3 py-1 text-xs font-semibold transition ${
+                                            ativo ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card hover:bg-muted"
+                                        }`}
+                                    >
+                                        {m.rotulo}
+                                    </button>
+                                );
+                            })}
                         </div>
                     )}
                 </div>

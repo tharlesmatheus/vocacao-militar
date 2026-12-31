@@ -20,6 +20,7 @@ import { DesempenhoMeta } from "@/components/painel/DesempenhoMeta";
 import { SeletorSegmentado } from "@/components/app/Pagina";
 import { GraficoEstudoDiario, type DiaEstudo } from "@/components/estatisticas/GraficoEstudoDiario";
 import { BotaoRelatorioClaude } from "@/components/estatisticas/BotaoRelatorioClaude";
+import { PontosPerdidos } from "@/components/estatisticas/PontosPerdidos";
 
 /* ========================================================================== */
 /* Tipos                                                                      */
@@ -324,6 +325,16 @@ export default function EstatisticasPage() {
 
     const [serie, setSerie] = useState<Daily[]>([]);
     const [tabela, setTabela] = useState<LinhaDesempenho[]>([]);
+
+    // Mesmo período da página, em ISO, para o quadro de motivos dos erros.
+    const limites = useMemo(() => {
+        try {
+            const b = resolveBounds(periodMode, customStartApplied, customEndApplied);
+            return { inicio: b.start?.toISOString() ?? null, fim: b.endExclusive?.toISOString() ?? null };
+        } catch {
+            return { inicio: null, fim: null };
+        }
+    }, [periodMode, customStartApplied, customEndApplied]);
 
     const periodoAtual = useMemo(
         () => rangeLabel(periodMode, customStartApplied, customEndApplied),
@@ -1490,6 +1501,7 @@ export default function EstatisticasPage() {
                     <div className="flex flex-wrap items-center gap-2">
                     <BotaoRelatorioClaude
                         desativado={loading}
+                        limites={limites}
                         dados={{
                             periodo: periodoAtual,
                             filtro:
@@ -1666,6 +1678,8 @@ export default function EstatisticasPage() {
                 periodo={periodoAtual}
                 filtrado={Boolean(materiaId || assuntoId)}
             />
+
+            <PontosPerdidos inicio={limites.inicio} fim={limites.fim} />
 
             <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
                 <Panel title="Distribuição das revisões">

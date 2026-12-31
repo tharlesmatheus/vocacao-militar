@@ -31,6 +31,7 @@ import { todasAsLinhas } from "@/lib/todasAsLinhas";
 import { Carregando } from "@/components/app/Carregando";
 import { CartaoMeta } from "@/components/painel/CartaoMeta";
 import { BoasVindas } from "@/components/painel/BoasVindas";
+import { MetaSemanal } from "@/components/painel/MetaSemanal";
 
 const DIA_MS = 24 * 60 * 60 * 1000;
 
@@ -315,6 +316,8 @@ export default function Painel() {
                         })}
                     </div>
                 </section>
+
+                <MetaSemanal />
 
                 {/* ATALHOS */}
                 <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">

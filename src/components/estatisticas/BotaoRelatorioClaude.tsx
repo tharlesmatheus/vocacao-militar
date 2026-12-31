@@ -10,6 +10,7 @@ import { ClipboardCopy, Check } from "lucide-react";
 import { supabase } from "@/lib/supabaseClient";
 import { carregarPainelMeta } from "@/lib/perfilAluno";
 import { montarRelatorio, type DadosRelatorio } from "@/lib/relatorioEstudo";
+import { carregarMotivos } from "@/components/estatisticas/PontosPerdidos";
 
 function hojeLocal() {
     const d = new Date();
@@ -30,20 +31,24 @@ async function contarRevisoesVencidas(): Promise<number | null> {
 export function BotaoRelatorioClaude({
     dados,
     desativado,
+    limites,
 }: {
-    dados: Omit<DadosRelatorio, "revisoesVencidas" | "meta">;
+    dados: Omit<DadosRelatorio, "revisoesVencidas" | "meta" | "motivos">;
     desativado?: boolean;
+    /** Período em ISO (início inclusive, fim exclusivo) para o motivo dos erros. */
+    limites?: { inicio: string | null; fim: string | null };
 }) {
     const [estado, setEstado] = useState<"ocioso" | "gerando" | "copiado">("ocioso");
     const [textoManual, setTextoManual] = useState<string | null>(null);
 
     async function gerar() {
         setEstado("gerando");
-        const [vencidas, meta] = await Promise.all([
+        const [vencidas, meta, motivos] = await Promise.all([
             contarRevisoesVencidas().catch(() => null),
             carregarPainelMeta().catch(() => null),
+            carregarMotivos(limites?.inicio ?? null, limites?.fim ?? null).catch(() => null),
         ]);
-        const texto = montarRelatorio({ ...dados, revisoesVencidas: vencidas, meta });
+        const texto = montarRelatorio({ ...dados, revisoesVencidas: vencidas, meta, motivos });
         try {
             await navigator.clipboard.writeText(texto);
             setEstado("copiado");

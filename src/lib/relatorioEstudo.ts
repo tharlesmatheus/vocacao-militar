@@ -34,7 +34,17 @@ export type DadosRelatorio = {
     revisoes: { total: number; caderno: number; flashcards: number; resumos: number };
     revisoesVencidas: number | null;
     meta: PainelMeta | null;
+    /** Erros e chutes do período por motivo (RPC motivos_resumo); null = indisponível. */
+    motivos?: { disciplina: string; motivo: string; total: number }[] | null;
     geradoEm?: Date;
+};
+
+const ROTULO_MOTIVO: Record<string, string> = {
+    nao_sabia: "Não sabia",
+    confundi: "Confundi",
+    desatencao: "Desatenção",
+    chute: "Acertei no chute",
+    sem_motivo: "Sem motivo marcado",
 };
 
 const pct = (c: number, t: number) => (t > 0 ? `${Math.round((100 * c) / t)}%` : "-");
@@ -114,6 +124,32 @@ export function montarRelatorio(d: DadosRelatorio): string {
             tabela(
                 ["disciplina › assunto", "erros", "questões", "acerto"],
                 assuntos.map((a) => [`${a.disc} › ${a.nome}`, a.total - a.corretas, a.total, pct(a.corretas, a.total)]),
+            ),
+        );
+    }
+
+    if (d.motivos && d.motivos.length) {
+        const por = new Map<string, { total: number; disc: Map<string, number> }>();
+        let soma = 0;
+        for (const m of d.motivos) {
+            const x = por.get(m.motivo) ?? { total: 0, disc: new Map<string, number>() };
+            x.total += m.total;
+            x.disc.set(m.disciplina, (x.disc.get(m.disciplina) ?? 0) + m.total);
+            por.set(m.motivo, x);
+            soma += m.total;
+        }
+        out.push("", "MOTIVO DOS ERROS (erros e acertos no chute do período)");
+        out.push(
+            tabela(
+                ["motivo", "total", "%", "mais em"],
+                [...por.entries()]
+                    .sort((a, b) => b[1].total - a[1].total)
+                    .map(([k, v]) => [
+                        ROTULO_MOTIVO[k] ?? k,
+                        v.total,
+                        pct(v.total, soma),
+                        [...v.disc.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([n, q]) => `${n} (${q})`).join(", "),
+                    ]),
             ),
         );
     }
