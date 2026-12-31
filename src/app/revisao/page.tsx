@@ -257,6 +257,8 @@ export default function RevisaoPage() {
     const [items, setItems] = useState<ReviewItem[]>([]);
 
     const [screen, setScreen] = useState<Screen>("HOME");
+    // Tela de onde a fila foi aberta: ao encerrar, volta para ela (ex.: lista de assuntos do caderno).
+    const [telaOrigem, setTelaOrigem] = useState<Screen>("HOME");
 
     const [cadernoDisciplinaId, setCadernoDisciplinaId] =
         useState<string | null>(null);
@@ -863,6 +865,7 @@ export default function RevisaoPage() {
         setQueueIndex(0);
         setShowBack(false);
         setSelectedAnswer(null);
+        setTelaOrigem(screen === "ATIVIDADE" ? "HOME" : screen);
         setScreen("ATIVIDADE");
 
         await startStudySession(list[0]);
@@ -876,7 +879,7 @@ export default function RevisaoPage() {
         setQueueIndex(0);
         setShowBack(false);
         setSelectedAnswer(null);
-        setScreen("HOME");
+        setScreen(telaOrigem);
 
         await carregarTudo();
     }
@@ -1212,6 +1215,18 @@ export default function RevisaoPage() {
         await iniciarFila("CADERNO", selected);
     }
 
+    // Voltou para uma lista do caderno que ficou vazia: sobe um nível.
+    useEffect(() => {
+        if (loading) return;
+        if (screen === "CADERNO_ASSUNTOS") {
+            const restantes = dueByMethod.CADERNO.some((i) => i.disciplinaId === cadernoDisciplinaId);
+            if (!restantes) setScreen(dueByMethod.CADERNO.length ? "CADERNO_DISCIPLINAS" : "HOME");
+        } else if ((screen === "CADERNO_DISCIPLINAS" || screen === "CADERNO_MODO") && dueByMethod.CADERNO.length === 0) {
+            setScreen("HOME");
+            setCadernoDisciplinaId(null);
+        }
+    }, [loading, screen, dueByMethod.CADERNO, cadernoDisciplinaId]);
+
     function voltar() {
         if (screen === "CADERNO_ASSUNTOS") {
             setScreen("CADERNO_DISCIPLINAS");
@@ -1546,6 +1561,7 @@ export default function RevisaoPage() {
                         saving={saving}
                         onFinish={concluirItem}
                         onExit={sairAtividade}
+                        rotuloSaida={telaOrigem === "HOME" ? "Voltar ao Centro de Revisões" : "Voltar à lista"}
                     />
                 )}
             </div>
@@ -1787,6 +1803,7 @@ function ActivityArea({
     saving,
     onFinish,
     onExit,
+    rotuloSaida = "Voltar ao Centro de Revisões",
 }: {
     item: ReviewItem | null;
     method: ReviewMethod | null;
@@ -1799,6 +1816,7 @@ function ActivityArea({
     saving: boolean;
     onFinish: (result: ReviewResult) => Promise<void>;
     onExit: () => Promise<void>;
+    rotuloSaida?: string;
 }) {
     if (!method) return null;
 
@@ -1824,7 +1842,7 @@ function ActivityArea({
                     onClick={onExit}
                     className="mt-6 rounded-lg bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground"
                 >
-                    Voltar ao Centro de Revisões
+                    {rotuloSaida}
                 </button>
             </section>
         );

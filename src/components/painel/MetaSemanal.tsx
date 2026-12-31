@@ -87,7 +87,7 @@ export function MetaSemanal() {
 
     return (
         <section className="rounded-xl border border-border bg-card p-4 shadow-sm">
-            <div className="flex items-start justify-between gap-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
                     <CalendarCheck className="h-5 w-5 text-primary" aria-hidden />
                     <h2 className="font-titulo text-lg font-bold uppercase tracking-wide text-foreground">Meta da semana</h2>
@@ -149,7 +149,7 @@ export function MetaSemanal() {
                 </div>
             ) : (
                 <>
-                    <div className="mt-3 flex items-baseline justify-between gap-3">
+                    <div className="mt-3 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
                         <div className="text-2xl font-extrabold text-foreground">
                             {r.feitas.toLocaleString("pt-BR")}
                             <span className="text-base font-semibold text-muted-foreground"> / {r.meta.toLocaleString("pt-BR")} questões</span>
